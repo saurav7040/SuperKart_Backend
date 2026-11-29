@@ -872,6 +872,16 @@ const extendAdminContest = async (req, res) => {
             [newEndTime, newUnlocksAt, newFee, newStatus, contestId]
         );
 
+        // Reset is_scratchable = FALSE if Result Declaration Date (unlocksAt) is extended into the future!
+        if (new Date(newUnlocksAt) > new Date()) {
+            await pool.query(
+                `UPDATE user_contest_entries
+                 SET is_scratchable = FALSE, is_winner = FALSE, claim_type = 'NONE', claim_status = 'PENDING'
+                 WHERE contest_id = $1 AND is_scratched = FALSE`,
+                [contestId]
+            );
+        }
+
         const c = result.rows[0];
 
         return res.status(200).json({
