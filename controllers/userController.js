@@ -187,7 +187,7 @@ const uploadProfilePic = async (req, res) => {
         }
 
         const userId = req.user.userId;
-        const host = req.get('host') || '10.215.23.105:5000';
+        const host = req.get('host') || '10.116.48.105:5000';
         const protocol = req.protocol || 'http';
         const publicUrl = `${protocol}://${host}/uploads/${req.file.filename}`;
 
@@ -492,7 +492,7 @@ const getReferralDetails = async (req, res) => {
         const rewardAmount = parseFloat(process.env.REFERRAL_CASHBACK_REWARD || "200.00");
         const totalEarned = rewardedCount * rewardAmount;
 
-        const host = req.get('host') || '10.215.23.105:5000';
+        const host = req.get('host') || '10.116.48.105:5000';
         const protocol = req.protocol || 'http';
 
         return res.status(200).json({

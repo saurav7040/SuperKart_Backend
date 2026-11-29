@@ -1,6 +1,6 @@
 const getAboutInfo = async (req, res) => {
     try {
-        const host = req.get('host') || '10.215.23.105:5000';
+        const host = req.get('host') || '10.116.48.105:5000';
         const protocol = req.protocol || 'http';
 
         return res.status(200).json({
