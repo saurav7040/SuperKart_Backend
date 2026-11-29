@@ -1380,6 +1380,122 @@ const manualPayoutReferral = async (req, res) => {
     }
 };
 
+// ======================================
+// 21. GET SYSTEM SETTINGS
+// GET /api/v1/admin/settings
+// ======================================
+const getAdminSettings = async (req, res) => {
+    try {
+        const result = await pool.query("SELECT key_name, key_value FROM system_settings");
+        const settingsObj = {};
+
+        result.rows.forEach(row => {
+            settingsObj[row.key_name] = row.key_value;
+        });
+
+        return res.status(200).json({
+            success: true,
+            settings: {
+                referralRewardAmount: parseFloat(settingsObj['REFERRAL_CASHBACK_REWARD'] || "200.00"),
+                supportWhatsappNumber: settingsObj['SUPPORT_WHATSAPP_NUMBER'] || "+918767249855",
+                supportEmail: settingsObj['SUPPORT_EMAIL'] || "support@superkart.com",
+                defaultDeliverySla: settingsObj['DEFAULT_DELIVERY_SLA'] || "7-8 business days",
+                defaultCourierPartner: settingsObj['DEFAULT_COURIER_PARTNER'] || "Delhivery"
+            }
+        });
+
+    } catch (error) {
+        console.error("Get Admin Settings Error:", error.message);
+        return res.status(500).json({ success: false, message: "Failed to fetch system settings" });
+    }
+};
+
+// ======================================
+// 22. UPDATE SYSTEM SETTINGS
+// PUT /api/v1/admin/settings
+// ======================================
+const updateAdminSettings = async (req, res) => {
+    try {
+        const {
+            referralRewardAmount,
+            supportWhatsappNumber,
+            supportEmail,
+            defaultDeliverySla,
+            defaultCourierPartner
+        } = req.body;
+
+        const updateKey = async (key, val) => {
+            if (val !== undefined && val !== null) {
+                await pool.query(
+                    `INSERT INTO system_settings (key_name, key_value, updated_at)
+                     VALUES ($1, $2, NOW())
+                     ON CONFLICT (key_name)
+                     DO UPDATE SET key_value = EXCLUDED.key_value, updated_at = NOW()`,
+                    [key, String(val)]
+                );
+            }
+        };
+
+        await updateKey('REFERRAL_CASHBACK_REWARD', referralRewardAmount);
+        await updateKey('SUPPORT_WHATSAPP_NUMBER', supportWhatsappNumber);
+        await updateKey('SUPPORT_EMAIL', supportEmail);
+        await updateKey('DEFAULT_DELIVERY_SLA', defaultDeliverySla);
+        await updateKey('DEFAULT_COURIER_PARTNER', defaultCourierPartner);
+
+        return res.status(200).json({
+            success: true,
+            message: "System settings updated successfully in PostgreSQL database!"
+        });
+
+    } catch (error) {
+        console.error("Update Admin Settings Error:", error.message);
+        return res.status(500).json({ success: false, message: "Failed to update system settings" });
+    }
+};
+
+// ======================================
+// 23. CHANGE ADMIN PASSWORD
+// POST /api/v1/admin/auth/change-password
+// ======================================
+const changeAdminPassword = async (req, res) => {
+    try {
+        const adminId = req.admin.adminId;
+        const { currentPassword, newPassword } = req.body;
+
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({ success: false, message: "Current password and new password are required" });
+        }
+
+        if (newPassword.length < 6) {
+            return res.status(400).json({ success: false, message: "New password must contain at least 6 characters" });
+        }
+
+        const adminRes = await pool.query("SELECT * FROM admin_users WHERE id = $1", [adminId]);
+        if (adminRes.rows.length === 0) {
+            return res.status(404).json({ success: false, message: "Admin user not found" });
+        }
+
+        const admin = adminRes.rows[0];
+        const isMatch = await bcrypt.compare(currentPassword, admin.password_hash);
+
+        if (!isMatch) {
+            return res.status(400).json({ success: false, message: "Current password does not match!" });
+        }
+
+        const newHash = await bcrypt.hash(newPassword, 10);
+        await pool.query("UPDATE admin_users SET password_hash = $1 WHERE id = $2", [newHash, adminId]);
+
+        return res.status(200).json({
+            success: true,
+            message: "Admin password updated successfully! Log in with your new password next time."
+        });
+
+    } catch (error) {
+        console.error("Change Admin Password Error:", error.message);
+        return res.status(500).json({ success: false, message: "Failed to change admin password" });
+    }
+};
+
 module.exports = {
     adminLogin,
     getAdminMe,
@@ -1400,5 +1516,8 @@ module.exports = {
     updateProductStatus,
     getAdminOrders,
     getAdminReferrals,
-    manualPayoutReferral
+    manualPayoutReferral,
+    getAdminSettings,
+    updateAdminSettings,
+    changeAdminPassword
 };
