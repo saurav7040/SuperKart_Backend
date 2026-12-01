@@ -121,9 +121,14 @@ const getAdminDashboard = async (req, res) => {
     try {
         const totalUsersRes = await pool.query("SELECT COUNT(*) FROM users");
         const totalProductsRes = await pool.query("SELECT COUNT(*) FROM products");
-        const activeContestsRes = await pool.query("SELECT COUNT(*) FROM contests WHERE status = 'LIVE_REGISTRATION'");
+        const activeContestsRes = await pool.query("SELECT COUNT(*) FROM contests WHERE status = 'LIVE_REGISTRATION' AND entry_start_time <= NOW() AND entry_end_time >= NOW()");
         const totalOrdersRes = await pool.query("SELECT COUNT(*) FROM orders");
-        const totalRevenueRes = await pool.query("SELECT COALESCE(SUM(order_total), 0) AS revenue FROM orders");
+
+        // Precise Production Accounting: Realized Collected Revenue vs Pending COD In-Transit
+        const realizedRevenueRes = await pool.query("SELECT COALESCE(SUM(order_total), 0) AS realized_revenue FROM orders WHERE payment_method != 'COD' OR status = 'DELIVERED'");
+        const pendingCodCashRes = await pool.query("SELECT COALESCE(SUM(order_total), 0) AS pending_cod_cash FROM orders WHERE payment_method = 'COD' AND status != 'DELIVERED' AND status != 'CANCELLED'");
+        const pendingCodOrdersRes = await pool.query("SELECT COUNT(*) FROM orders WHERE payment_method = 'COD' AND status != 'DELIVERED' AND status != 'CANCELLED'");
+        const totalBookValueRes = await pool.query("SELECT COALESCE(SUM(order_total), 0) AS total_book_value FROM orders");
 
         // Contest Funnel Metrics
         const totalSlotBookingsRes = await pool.query("SELECT COUNT(*) FROM user_contest_entries");
@@ -225,7 +230,11 @@ const getAdminDashboard = async (req, res) => {
                     totalProducts: parseInt(totalProductsRes.rows[0].count || 0),
                     activeContests: parseInt(activeContestsRes.rows[0].count || 0),
                     totalOrders: parseInt(totalOrdersRes.rows[0].count || 0),
-                    totalRevenue: parseFloat(totalRevenueRes.rows[0].revenue || 0),
+                    realizedRevenue: parseFloat(realizedRevenueRes.rows[0].realized_revenue || 0),
+                    pendingCodCash: parseFloat(pendingCodCashRes.rows[0].pending_cod_cash || 0),
+                    pendingCodOrdersCount: parseInt(pendingCodOrdersRes.rows[0].count || 0),
+                    totalBookValue: parseFloat(totalBookValueRes.rows[0].total_book_value || 0),
+                    totalRevenue: parseFloat(realizedRevenueRes.rows[0].realized_revenue || 0),
                     totalSlotBookings: parseInt(totalSlotBookingsRes.rows[0].count || 0),
                     winnersCount: parseInt(winnersRes.rows[0].count || 0),
                     cashbackCount: parseInt(cashbackRes.rows[0].count || 0),
