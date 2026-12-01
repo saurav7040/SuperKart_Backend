@@ -1,13 +1,25 @@
 const { pool } = require("../config/db");
 
-// Configurable Support WhatsApp Number (Default: 8767249855 -> +918767249855)
-const getSupportWhatsAppNumber = () => {
-    let num = process.env.SUPPORT_WHATSAPP_NUMBER || "8767249855";
-    num = num.replace(/[^0-9]/g, '');
-    if (!num.startsWith("91") && num.length === 10) {
-        num = "91" + num;
+// Configurable Support WhatsApp Number (Queries system_settings table dynamically!)
+const getSupportWhatsAppNumber = async () => {
+    try {
+        const settingRes = await pool.query(
+            "SELECT key_value FROM system_settings WHERE key_name = 'SUPPORT_WHATSAPP_NUMBER'"
+        );
+        let num = settingRes.rows[0] ? settingRes.rows[0].key_value : (process.env.SUPPORT_WHATSAPP_NUMBER || "8767249855");
+        num = num.replace(/[^0-9]/g, '');
+        if (!num.startsWith("91") && num.length === 10) {
+            num = "91" + num;
+        }
+        return num;
+    } catch (_) {
+        let num = process.env.SUPPORT_WHATSAPP_NUMBER || "8767249855";
+        num = num.replace(/[^0-9]/g, '');
+        if (!num.startsWith("91") && num.length === 10) {
+            num = "91" + num;
+        }
+        return num;
     }
-    return num;
 };
 
 // Available Support Query Categories
@@ -23,7 +35,7 @@ const SUPPORT_CATEGORIES = [
 // ======================================
 const getSupportConfig = async (req, res) => {
     try {
-        const supportPhone = getSupportWhatsAppNumber();
+        const supportPhone = await getSupportWhatsAppNumber();
 
         return res.status(200).json({
             success: true,
@@ -69,7 +81,7 @@ const dispatchWhatsAppTicket = async (req, res) => {
         // Sanitize Custom Query
         const sanitizedQuery = customQuery ? customQuery.trim().substring(0, 500) : '';
 
-        const whatsappNumber = getSupportWhatsAppNumber();
+        const whatsappNumber = await getSupportWhatsAppNumber();
 
         // Save Support Ticket Record in PostgreSQL for audit trail
         await pool.query(

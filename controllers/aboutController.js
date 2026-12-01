@@ -1,10 +1,21 @@
+const { pool } = require("../config/db");
+
 const getAboutInfo = async (req, res) => {
     try {
         const host = req.get('host') || '10.71.185.105:5000';
         const protocol = req.protocol || 'http';
 
+        // Query dynamic Support Hotline and Email from system_settings table!
+        const phoneSetting = await pool.query("SELECT key_value FROM system_settings WHERE key_name = 'SUPPORT_WHATSAPP_NUMBER'");
+        const emailSetting = await pool.query("SELECT key_value FROM system_settings WHERE key_name = 'SUPPORT_EMAIL'");
+
+        const supportPhone = phoneSetting.rows[0] ? phoneSetting.rows[0].key_value : "+918767249855";
+        const supportEmail = emailSetting.rows[0] ? emailSetting.rows[0].key_value : "support@superkart.com";
+
         return res.status(200).json({
             success: true,
+            supportPhone: supportPhone,
+            supportEmail: supportEmail,
             appInfo: {
                 appName: "SuperKart",
                 version: "3.7.0 (Production)",
