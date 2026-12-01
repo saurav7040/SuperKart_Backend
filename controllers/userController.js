@@ -489,7 +489,8 @@ const getReferralDetails = async (req, res) => {
         const invitedCount = parseInt(invitedRes.rows[0].count || 0);
         const rewardedCount = parseInt(rewardedRes.rows[0].count || 0);
 
-        const rewardAmount = parseFloat(process.env.REFERRAL_CASHBACK_REWARD || "200.00");
+        const settingRes = await pool.query("SELECT key_value FROM system_settings WHERE key_name = 'REFERRAL_CASHBACK_REWARD'");
+        const rewardAmount = settingRes.rows[0] ? parseFloat(settingRes.rows[0].key_value) : parseFloat(process.env.REFERRAL_CASHBACK_REWARD || "200.00");
         const totalEarned = rewardedCount * rewardAmount;
 
         const host = req.get('host') || '10.71.185.105:5000';

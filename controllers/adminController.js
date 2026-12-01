@@ -1291,7 +1291,8 @@ const getAdminReferrals = async (req, res) => {
         const countRes = await pool.query(countQuery, params);
         const total = parseInt(countRes.rows[0].count || 0);
 
-        const rewardAmount = parseFloat(process.env.REFERRAL_CASHBACK_REWARD || "200.00");
+        const settingRes = await pool.query("SELECT key_value FROM system_settings WHERE key_name = 'REFERRAL_CASHBACK_REWARD'");
+        const rewardAmount = settingRes.rows[0] ? parseFloat(settingRes.rows[0].key_value) : parseFloat(process.env.REFERRAL_CASHBACK_REWARD || "200.00");
 
         const formattedReferrals = result.rows.map(r => {
             const referrer = `${r.referrer_first_name || 'Referrer'} ${r.referrer_last_name || ''}`.trim();
@@ -1352,7 +1353,8 @@ const manualPayoutReferral = async (req, res) => {
         }
 
         const user = userRes.rows[0];
-        const rewardAmount = parseFloat(process.env.REFERRAL_CASHBACK_REWARD || "200.00");
+        const settingRes = await pool.query("SELECT key_value FROM system_settings WHERE key_name = 'REFERRAL_CASHBACK_REWARD'");
+        const rewardAmount = settingRes.rows[0] ? parseFloat(settingRes.rows[0].key_value) : parseFloat(process.env.REFERRAL_CASHBACK_REWARD || "200.00");
 
         if (user.referred_by_id) {
             await pool.query(

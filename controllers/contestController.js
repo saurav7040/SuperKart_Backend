@@ -13,8 +13,8 @@ const processReferralReward = async (userId) => {
         const user = userRes.rows[0];
 
         if (user && user.referred_by_id && !user.is_referral_rewarded) {
-            const rewardAmount = REFERRAL_CASHBACK_REWARD;
-            const rewardCoins = Math.round(rewardAmount * 100);
+            const settingRes = await pool.query("SELECT key_value FROM system_settings WHERE key_name = 'REFERRAL_CASHBACK_REWARD'");
+            const rewardAmount = settingRes.rows[0] ? parseFloat(settingRes.rows[0].key_value) : parseFloat(process.env.REFERRAL_CASHBACK_REWARD || "200.00");
 
             await pool.query(
                 "UPDATE users SET cashback_earned = COALESCE(cashback_earned, 0) + $1 WHERE id = $2",
