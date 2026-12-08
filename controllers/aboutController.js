@@ -2,7 +2,7 @@ const { pool } = require("../config/db");
 
 const getAboutInfo = async (req, res) => {
     try {
-        const host = req.get('host') || '10.71.185.105:5000';
+        const host = req.get('host') || '10.205.137.105:5000';
         const protocol = req.protocol || 'http';
 
         // Query dynamic Support Hotline and Email from system_settings table!
