@@ -1516,6 +1516,128 @@ const changeAdminPassword = async (req, res) => {
     }
 };
 
+// ======================================
+// 24. GET ALL BANNERS FOR ADMIN
+// GET /api/v1/admin/banners
+// ======================================
+const getAdminBanners = async (req, res) => {
+    try {
+        const result = await pool.query("SELECT * FROM banners ORDER BY id ASC");
+
+        let bannersList = result.rows.map(row => ({
+            id: String(row.id),
+            title: row.campaign_title || row.title || 'Promotional Campaign',
+            imageUrl: row.image_url,
+            category: row.category || 'all',
+            isActive: row.is_active !== false
+        }));
+
+        if (bannersList.length === 0) {
+            bannersList = [
+                {
+                    id: 'banner_1',
+                    title: 'PREMIUM SMARTPHONES & SNEAKERS DROP',
+                    imageUrl: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9',
+                    category: 'all',
+                    isActive: true
+                },
+                {
+                    id: 'banner_2',
+                    title: 'NIKE AIR JORDAN CHICAGO EDITION',
+                    imageUrl: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a',
+                    category: 'shoes',
+                    isActive: true
+                }
+            ];
+        }
+
+        return res.status(200).json({
+            success: true,
+            banners: bannersList
+        });
+
+    } catch (error) {
+        console.error("Get Admin Banners Error:", error.message);
+        return res.status(500).json({ success: false, message: "Failed to fetch banners" });
+    }
+};
+
+// ======================================
+// 25. CREATE NEW BANNER SLIDE
+// POST /api/v1/admin/banners
+// ======================================
+const createAdminBanner = async (req, res) => {
+    try {
+        const { title, imageUrl, category, isActive } = req.body;
+
+        if (!imageUrl) {
+            return res.status(400).json({ success: false, message: "imageUrl is required" });
+        }
+
+        const bTitle = title ? title.trim() : "SuperKart Promotional Drop";
+        const bCat = category ? category.trim().toLowerCase() : "all";
+        const bActive = isActive !== false;
+
+        // Ensure banners table exists
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS banners (
+                id SERIAL PRIMARY KEY,
+                campaign_title VARCHAR(255),
+                image_url TEXT NOT NULL,
+                category VARCHAR(50) DEFAULT 'all',
+                is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+
+        const result = await pool.query(
+            `INSERT INTO banners (campaign_title, image_url, category, is_active)
+             VALUES ($1, $2, $3, $4)
+             RETURNING *`,
+            [bTitle, imageUrl.trim(), bCat, bActive]
+        );
+
+        const b = result.rows[0];
+
+        return res.status(201).json({
+            success: true,
+            message: "Promotional banner slide created successfully in PostgreSQL!",
+            banner: {
+                id: String(b.id),
+                title: b.campaign_title,
+                imageUrl: b.image_url,
+                category: b.category,
+                isActive: b.is_active
+            }
+        });
+
+    } catch (error) {
+        console.error("Create Admin Banner Error:", error.message);
+        return res.status(500).json({ success: false, message: "Failed to create banner slide" });
+    }
+};
+
+// ======================================
+// 26. DELETE BANNER SLIDE
+// DELETE /api/v1/admin/banners/:id
+// ======================================
+const deleteAdminBanner = async (req, res) => {
+    try {
+        const bannerId = req.params.id;
+
+        await pool.query("DELETE FROM banners WHERE id = $1", [bannerId]);
+
+        return res.status(200).json({
+            success: true,
+            message: `Banner slide ${bannerId} deleted successfully!`
+        });
+
+    } catch (error) {
+        console.error("Delete Admin Banner Error:", error.message);
+        return res.status(500).json({ success: false, message: "Failed to delete banner slide" });
+    }
+};
+
 module.exports = {
     adminLogin,
     getAdminMe,
@@ -1539,5 +1661,8 @@ module.exports = {
     manualPayoutReferral,
     getAdminSettings,
     updateAdminSettings,
-    changeAdminPassword
+    changeAdminPassword,
+    getAdminBanners,
+    createAdminBanner,
+    deleteAdminBanner
 };

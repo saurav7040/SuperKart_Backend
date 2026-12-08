@@ -14,11 +14,16 @@ router.post("/auth/change-password", adminController.changeAdminPassword);
 router.get("/dashboard", adminController.getAdminDashboard);
 router.get("/users", adminController.getAdminUsers);
 router.patch("/users/:id/status", adminController.updateUserStatus);
-router.get("/products", adminController.getAdminProducts);
+router.get("/products", adminController.createAdminProduct);
 router.post("/products", adminController.createAdminProduct);
 router.put("/products/:id", adminController.updateAdminProduct);
 router.delete("/products/:id", adminController.deleteAdminProduct);
 router.patch("/products/:id/status", adminController.updateProductStatus);
+
+// Admin Banner Management Routes
+router.get("/banners", adminController.getAdminBanners);
+router.post("/banners", adminController.createAdminBanner);
+router.delete("/banners/:id", adminController.deleteAdminBanner);
 
 // Admin Contest Management & Multi-Winner Draw Routes
 router.get("/contests", adminController.getAdminContests);
