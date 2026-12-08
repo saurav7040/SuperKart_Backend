@@ -133,7 +133,19 @@ const getMyActiveContest = async (req, res) => {
 // ======================================
 const triggerWinnerDrawAlgorithm = async () => {
     try {
-        // Trigger draw ONLY when Result Declaration Date (unlocks_at) has passed!
+        // 1. Auto-Unlock entries for contests where draw was triggered in advance and Result Declaration Date (unlocks_at) has now arrived!
+        await pool.query(
+            `UPDATE user_contest_entries
+             SET is_scratchable = TRUE
+             WHERE contest_id IN (SELECT id FROM contests WHERE unlocks_at <= NOW() AND status = 'DRAW_COMPLETED_PENDING_UNLOCK')`
+        );
+        await pool.query(
+            `UPDATE contests
+             SET status = 'LOCKED_SCRATCHABLE'
+             WHERE unlocks_at <= NOW() AND status = 'DRAW_COMPLETED_PENDING_UNLOCK'`
+        );
+
+        // 2. Trigger draw for un-drawn contests whose Result Declaration Date (unlocks_at) has arrived!
         const expiredContests = await pool.query(
             "SELECT id, COALESCE(max_winners, 1) AS max_winners, COALESCE(voucher_amount, entry_fee) AS voucher_amount FROM contests WHERE unlocks_at <= NOW() AND (status = 'ACTIVE' OR status = 'LIVE_REGISTRATION')"
         );

@@ -1084,28 +1084,32 @@ const triggerContestDraw = async (req, res) => {
         const winnerEntries = shuffled.slice(0, Math.min(maxWinners, shuffled.length));
         const winnerIds = winnerEntries.map(e => e.id);
 
+        // Determine whether Result Declaration Date (unlocks_at) has passed
+        const isResultTimeReached = new Date() >= new Date(contest.unlocks_at);
+
         // 1. Mark winners
         if (winnerIds.length > 0) {
             await client.query(
                 `UPDATE user_contest_entries
-                 SET is_winner = TRUE, is_scratchable = TRUE
-                 WHERE id = ANY($1::int[])`,
-                [winnerIds]
+                 SET is_winner = TRUE, is_scratchable = $1
+                 WHERE id = ANY($2::int[])`,
+                [isResultTimeReached, winnerIds]
             );
         }
 
         // 2. Mark remaining participants as non-winners (0% Loss Eligible)
         await client.query(
             `UPDATE user_contest_entries
-             SET is_winner = FALSE, is_scratchable = TRUE
-             WHERE contest_id = $1 AND NOT (id = ANY($2::int[]))`,
-            [contestId, winnerIds.length > 0 ? winnerIds : [-1]]
+             SET is_winner = FALSE, is_scratchable = $1
+             WHERE contest_id = $2 AND NOT (id = ANY($3::int[]))`,
+            [isResultTimeReached, contestId, winnerIds.length > 0 ? winnerIds : [-1]]
         );
 
-        // 3. Update contest status to LOCKED_SCRATCHABLE
+        // 3. Update contest status (Preserve unlocks_at date!)
+        const nextStatus = isResultTimeReached ? 'LOCKED_SCRATCHABLE' : 'DRAW_COMPLETED_PENDING_UNLOCK';
         await client.query(
-            "UPDATE contests SET status = 'LOCKED_SCRATCHABLE', unlocks_at = NOW() WHERE id = $1",
-            [contestId]
+            "UPDATE contests SET status = $1 WHERE id = $2",
+            [nextStatus, contestId]
         );
 
         // 4. Send Notifications
