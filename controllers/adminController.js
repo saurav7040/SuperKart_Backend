@@ -945,6 +945,9 @@ const getContestParticipants = async (req, res) => {
     try {
         const contestId = req.params.id;
 
+        const contestRes = await pool.query("SELECT status FROM contests WHERE id = $1", [contestId]);
+        const contestStatus = contestRes.rows[0] ? contestRes.rows[0].status : '';
+
         const result = await pool.query(
             `SELECT e.id AS entry_id, e.user_id, e.entry_fee_paid, e.is_scratchable, e.is_scratched,
                     e.is_winner, e.claim_type, e.claim_status, e.order_id, e.created_at AS joined_at,
@@ -961,9 +964,11 @@ const getContestParticipants = async (req, res) => {
             const phone = row.phone || 'N/A';
             const email = row.email || 'N/A';
 
-            let outcomeStatus = 'PENDING ⏳';
-            if (row.is_scratched || row.claim_status === 'COMPLETED' || row.is_winner) {
-                outcomeStatus = row.is_winner ? 'WINNER 🏆' : 'NON-WINNER / LOSER 💵';
+            let outcomeStatus = 'REGISTERED (PENDING DRAW) ⏳';
+            if (row.is_winner === true) {
+                outcomeStatus = 'WINNER 🏆';
+            } else if (row.is_winner === false || row.is_scratched || contestStatus === 'LOCKED_SCRATCHABLE' || contestStatus === 'DRAW_COMPLETED_PENDING_UNLOCK') {
+                outcomeStatus = 'NON-WINNER / LOSER 💵';
             }
 
             return {
