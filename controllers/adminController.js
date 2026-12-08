@@ -746,7 +746,7 @@ const getAdminContests = async (req, res) => {
                 regularPrice: parseFloat(c.regular_price || 3599),
                 entryFee: parseFloat(c.entry_fee || 100),
                 joinedCount: parseInt(c.joined_count || 0),
-                maxWinners: parseInt(c.max_winners || 5),
+                maxWinners: parseInt(c.max_winners || 1),
                 entryStartTime: startTime,
                 entryEndTime: endTime,
                 unlocksAt: unlocksAt,
@@ -815,7 +815,7 @@ const createAdminContest = async (req, res) => {
         } else {
             result = await pool.query(
                 `INSERT INTO contests (id, product_id, title, subtitle, entry_fee, voucher_amount, max_winners, joined_count, entry_start_time, entry_end_time, unlocks_at, status)
-                 VALUES ($1, $2, $3, $4, $5, $6, 5, 0, $7, $8, $9, 'LIVE_REGISTRATION')
+                 VALUES ($1, $2, $3, $4, $5, $6, 1, 0, $7, $8, $9, 'LIVE_REGISTRATION')
                  RETURNING *`,
                 [
                     contestId,
