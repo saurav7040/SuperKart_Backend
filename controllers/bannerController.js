@@ -22,10 +22,10 @@ const getBanners = async (req, res) => {
 
             const result = await pool.query(query, params);
             dbBanners = result.rows.map(row => ({
-                id: row.id,
+                id: String(row.id),
                 imageUrl: row.image_url,
-                campaignTitle: row.campaign_title,
-                category: row.category
+                campaignTitle: row.campaign_title || row.title || "SuperKart Promotional Campaign",
+                category: row.category || "all"
             }));
         } catch (_) {}
 
@@ -38,7 +38,7 @@ const getBanners = async (req, res) => {
             const imageFiles = files.filter(f => /\.(jpg|jpeg|png|webp|gif)$/i.test(f));
 
             folderBanners = imageFiles.map((file, index) => {
-                const host = req.headers.host || "172.22.221.105:5000";
+                const host = req.get('host') || "10.205.137.105:5000";
                 const protocol = req.protocol || "http";
                 return {
                     id: `folder_banner_${index + 1}`,
