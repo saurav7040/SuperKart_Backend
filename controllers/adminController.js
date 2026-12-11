@@ -218,7 +218,7 @@ const getAdminDashboard = async (req, res) => {
         let salesList = salesRes.rows.map(r => ({ day: r.day_label, sales: parseFloat(r.daily_sales) }));
         if (salesList.length === 0) {
             salesList = [
-                { day: 'Today', sales: parseFloat(totalRevenueRes.rows[0].revenue || 0) }
+                { day: 'Today', sales: parseFloat(realizedRevenueRes.rows[0].realized_revenue || 0) }
             ];
         }
 
